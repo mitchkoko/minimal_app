@@ -1,0 +1,25 @@
+name: minimal_app
+description: A minimal Flutter app shell with auth screens, drawer navigation, and theming. Works with any state management and any backend.
+version: 0.1.0
+homepage: https://github.com/mitchkoko/minimal_app
+topics:
+  - ui
+  - auth
+  - navigation
+  - theme
+  - drawer
+
+environment:
+  sdk: ^3.11.1
+  flutter: ">=1.17.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
