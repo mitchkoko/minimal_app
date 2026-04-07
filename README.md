@@ -1,15 +1,19 @@
 # minimal_app
 
-A Flutter app shell with auth screens, drawer navigation, and theming. Backend agnostic. State management agnostic. Zero dependencies.
+A Flutter app shell with auth screens, drawer navigation, settings components, and theming. Backend agnostic. State management agnostic. Zero dependencies.
 
 <!-- Add screenshot here: ![Screenshot](screenshots/demo.png) -->
 
 ## Features
 
 - Login and register screens with email + optional OAuth (Google, Apple)
+- Forgot password dialog
+- Email verification page
 - Drawer navigation with automatic page switching
+- Settings tiles and section labels
 - Light and dark themes
 - Animated dialogs (error, success, confirmation, info)
+- Loading screen
 - Standalone components: text fields, buttons, OAuth buttons, drawer tiles
 - Works with any backend (Firebase, Supabase, custom). Just pass callbacks.
 - Works with any state management. Just pass `isLoggedIn` and handlers.
@@ -68,6 +72,39 @@ MinimalApp(
 );
 ```
 
+## Forgot Password
+
+Pass `onForgotPassword` to show a "Forgot Password?" link on the login screen. Tapping it opens a dialog where the user enters their email.
+
+```dart
+MinimalApp(
+  // ...
+  onForgotPassword: (email) async {
+    await authService.sendPasswordResetEmail(email);
+  },
+);
+```
+
+## Email Verification
+
+Pass `onVerifyEmail` and set `isEmailVerified: false` to show the verification page after login. The page handles verify, resend, and sign-out actions.
+
+```dart
+MinimalApp(
+  // ...
+  isEmailVerified: user.emailVerified,
+  email: user.email,
+  onVerifyEmail: () async {
+    await authService.refreshUser();
+  },
+  onResendVerification: () async {
+    await authService.sendVerificationEmail();
+  },
+);
+```
+
+If `onVerifyEmail` is null, the verification step is skipped entirely.
+
 ## OAuth
 
 Pass `onGoogleSignIn` and/or `onAppleSignIn` to show OAuth buttons on the login screen. Omit them to hide the buttons entirely.
@@ -92,6 +129,46 @@ Pass a `logo` widget to replace the default icons on auth screens and the drawer
 MinimalApp(
   // ...
   logo: Image.asset('assets/logo.png', width: 80),
+);
+```
+
+## Settings
+
+Build settings pages using `MinimalSettingTile` and `MinimalSectionLabel`.
+
+```dart
+ListView(
+  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+  children: [
+    const MinimalSectionLabel(title: 'GENERAL'),
+    const SizedBox(height: 12),
+    MinimalSettingTile(
+      icon: Icons.info_outline,
+      title: 'About',
+      subtitle: 'Learn more about this app',
+      onTap: () {},
+    ),
+    const SizedBox(height: 12),
+    MinimalSettingTile(
+      icon: Icons.dark_mode_outlined,
+      title: 'Dark Mode',
+      subtitle: isDark ? 'On' : 'Off',
+      trailing: Switch.adaptive(
+        value: isDark,
+        onChanged: (value) { /* toggle theme */ },
+      ),
+    ),
+    const SizedBox(height: 32),
+    const MinimalSectionLabel(title: 'ACCOUNT & DATA'),
+    const SizedBox(height: 12),
+    MinimalSettingTile(
+      icon: Icons.delete_outline,
+      title: 'Delete Account',
+      subtitle: 'Permanently delete your account',
+      isDestructive: true,
+      onTap: () {},
+    ),
+  ],
 );
 ```
 
@@ -126,6 +203,15 @@ MinimalDialog.showInfo(
   description: 'v1.0.0',
   icon: Icons.info_outline,
 );
+```
+
+## Loading Screen
+
+A simple centered loading screen for auth state checks or data fetching.
+
+```dart
+MinimalLoadingScreen()
+MinimalLoadingScreen(message: 'Loading...')
 ```
 
 ## Standalone Components

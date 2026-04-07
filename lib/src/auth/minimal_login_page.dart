@@ -9,6 +9,7 @@ class MinimalLoginPage extends StatefulWidget {
   final Future<void> Function(String email, String password) onLogin;
   final Future<void> Function()? onGoogleSignIn;
   final Future<void> Function()? onAppleSignIn;
+  final Future<void> Function(String email)? onForgotPassword;
   final VoidCallback onNavigateToRegister;
   final Widget? logo;
 
@@ -17,6 +18,7 @@ class MinimalLoginPage extends StatefulWidget {
     required this.onLogin,
     this.onGoogleSignIn,
     this.onAppleSignIn,
+    this.onForgotPassword,
     required this.onNavigateToRegister,
     this.logo,
   });
@@ -61,6 +63,170 @@ class _MinimalLoginPageState extends State<MinimalLoginPage> {
         setState(() => _isLoading = false);
       }
     }
+  }
+
+  void _openForgotPasswordDialog() {
+    HapticFeedback.lightImpact();
+    final forgotEmailController =
+        TextEditingController(text: _emailController.text);
+    final parentContext = context;
+
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) {
+        final cs = Theme.of(dialogContext).colorScheme;
+        return StatefulBuilder(
+          builder: (_, setState) {
+            final hasEmail = forgotEmailController.text.trim().isNotEmpty;
+
+            return Dialog(
+              backgroundColor: Colors.transparent,
+              child: Container(
+                constraints: const BoxConstraints(maxWidth: 420),
+                decoration: BoxDecoration(
+                  color: cs.surface,
+                  borderRadius: BorderRadius.circular(28),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Icon
+                      Container(
+                        width: 80,
+                        height: 80,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: cs.primary.withAlpha(10),
+                        ),
+                        child: Icon(Icons.lock_reset_rounded,
+                            size: 40, color: cs.primary),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Title
+                      Text(
+                        'Reset Password',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Description
+                      Text(
+                        'Enter your email and we\'ll send you a link to reset your password.',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: cs.inversePrimary,
+                          height: 1.4,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 24),
+
+                      // Email field
+                      MinimalTextField(
+                        controller: forgotEmailController,
+                        hintText: 'Email',
+                        keyboardType: TextInputType.emailAddress,
+                        onChanged: (_) => setState(() {}),
+                      ),
+                      const SizedBox(height: 24),
+
+                      // Buttons
+                      Row(
+                        children: [
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () {
+                                HapticFeedback.lightImpact();
+                                Navigator.pop(dialogContext);
+                              },
+                              child: Container(
+                                height: 52,
+                                decoration: BoxDecoration(
+                                  color: cs.secondary,
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    'Cancel',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w500,
+                                      color: cs.primary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: hasEmail
+                                  ? () async {
+                                      HapticFeedback.mediumImpact();
+                                      final email =
+                                          forgotEmailController.text.trim();
+                                      Navigator.pop(dialogContext);
+
+                                      try {
+                                        await widget.onForgotPassword!(email);
+                                        if (parentContext.mounted) {
+                                          MinimalDialog.showSuccess(
+                                            parentContext,
+                                            'Password reset email sent! Check your inbox.',
+                                          );
+                                        }
+                                      } catch (e) {
+                                        if (parentContext.mounted) {
+                                          MinimalDialog.showError(
+                                              parentContext, e.toString());
+                                        }
+                                      }
+                                    }
+                                  : null,
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                height: 52,
+                                decoration: BoxDecoration(
+                                  color: hasEmail
+                                      ? cs.onSurface
+                                      : cs.onSurface.withAlpha(40),
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    'Send',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      color: hasEmail
+                                          ? cs.surface
+                                          : cs.onSurface.withAlpha(80),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   @override
@@ -146,6 +312,26 @@ class _MinimalLoginPageState extends State<MinimalLoginPage> {
                               textInputAction: TextInputAction.done,
                               onSubmitted: (_) => _handleLogin(),
                             ),
+
+                            // Forgot password link
+                            if (widget.onForgotPassword != null) ...[
+                              const SizedBox(height: 12),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: GestureDetector(
+                                  onTap: _openForgotPasswordDialog,
+                                  child: Text(
+                                    'Forgot Password?',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w500,
+                                      color: cs.primary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+
                             const SizedBox(height: 20),
                             MinimalButton(
                               text: 'LOG IN',

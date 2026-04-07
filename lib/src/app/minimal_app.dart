@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../auth/minimal_email_verification_page.dart';
 import '../auth/minimal_login_page.dart';
 import '../auth/minimal_register_page.dart';
 import '../navigation/minimal_drawer.dart';
@@ -20,6 +21,14 @@ class MinimalApp extends StatefulWidget {
   /// Whether the user is currently logged in.
   final bool isLoggedIn;
 
+  /// Whether the user's email is verified. Defaults to true (skip verification).
+  /// Set to false to show the email verification page after login.
+  /// Only used when [onVerifyEmail] is provided.
+  final bool isEmailVerified;
+
+  /// The user's email address. Shown on the email verification page.
+  final String? email;
+
   /// Called when the user taps login. Throw to show error dialog.
   final Future<void> Function(String email, String password) onLogin;
 
@@ -29,6 +38,16 @@ class MinimalApp extends StatefulWidget {
 
   /// Called when the user confirms logout.
   final VoidCallback onLogout;
+
+  /// Called when the user taps "Forgot Password?". Null = link hidden.
+  final Future<void> Function(String email)? onForgotPassword;
+
+  /// Called when the user taps "I've verified" on the email verification page.
+  /// Null = email verification flow is skipped entirely.
+  final Future<void> Function()? onVerifyEmail;
+
+  /// Called when the user taps "Resend verification email". Null = button hidden.
+  final Future<void> Function()? onResendVerification;
 
   /// Called when the user taps Google sign in. Null = button hidden.
   final Future<void> Function()? onGoogleSignIn;
@@ -49,9 +68,14 @@ class MinimalApp extends StatefulWidget {
   const MinimalApp({
     super.key,
     required this.isLoggedIn,
+    this.isEmailVerified = true,
+    this.email,
     required this.onLogin,
     required this.onRegister,
     required this.onLogout,
+    this.onForgotPassword,
+    this.onVerifyEmail,
+    this.onResendVerification,
     this.onGoogleSignIn,
     this.onAppleSignIn,
     this.logo,
@@ -83,13 +107,39 @@ class _MinimalAppState extends State<MinimalApp> {
 
   @override
   Widget build(BuildContext context) {
+    // Not logged in -> auth screens
+    if (!widget.isLoggedIn) {
+      return AnimatedSwitcher(
+        duration: const Duration(milliseconds: 400),
+        switchInCurve: Curves.easeOut,
+        switchOutCurve: Curves.easeIn,
+        child: _buildAuthShell(key: const ValueKey('auth')),
+      );
+    }
+
+    // Logged in but email not verified -> verification page
+    if (widget.onVerifyEmail != null && !widget.isEmailVerified) {
+      return AnimatedSwitcher(
+        duration: const Duration(milliseconds: 400),
+        switchInCurve: Curves.easeOut,
+        switchOutCurve: Curves.easeIn,
+        child: MinimalEmailVerificationPage(
+          key: const ValueKey('verify'),
+          email: widget.email ?? '',
+          onVerifyPressed: widget.onVerifyEmail!,
+          onResendVerification: widget.onResendVerification,
+          onSignOut: widget.onLogout,
+          logo: widget.logo,
+        ),
+      );
+    }
+
+    // Logged in and verified -> main shell
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 400),
       switchInCurve: Curves.easeOut,
       switchOutCurve: Curves.easeIn,
-      child: widget.isLoggedIn
-          ? _buildMainShell(key: const ValueKey('main'))
-          : _buildAuthShell(key: const ValueKey('auth')),
+      child: _buildMainShell(key: const ValueKey('main')),
     );
   }
 
@@ -103,6 +153,7 @@ class _MinimalAppState extends State<MinimalApp> {
               onLogin: widget.onLogin,
               onGoogleSignIn: widget.onGoogleSignIn,
               onAppleSignIn: widget.onAppleSignIn,
+              onForgotPassword: widget.onForgotPassword,
               onNavigateToRegister: _toggleAuthPages,
               logo: widget.logo,
             )
